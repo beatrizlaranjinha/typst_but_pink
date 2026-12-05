@@ -147,7 +147,6 @@ decomposed into two smaller subproblems.
 appear multiple times in the recursion tree,
 resulting in exponential time complexity.
 
-#pagebreak()
 
 = Tail-Recursive Implementation
 <tail-recursive-implementation>
