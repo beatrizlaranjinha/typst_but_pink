@@ -1,105 +1,160 @@
-// Blush Report — a pink, playful, academic Typst template.
-// Inspired by a pastel-pink Why3 / Software Verification report.
 
-// All theme colours are defined here for easy customisation.
-#let blush = rgb("#FFF0F6")
-#let blush-light = rgb("#FFF8FB")
-#let rose = rgb("#C94F83")
-#let rose-dark = rgb("#793653")
-#let rose-border = rgb("#E8BDD2")
-#let ink = rgb("#302A30")
-#let muted = rgb("#745E6A")
+#let pink = rgb("#FFF0F6")
+#let pink-light = rgb("#FFF8FB")
+#let pink-border = rgb("#E8BDD2")
+#let pink-accent = rgb("#C94F83")
+#let pink-dark = rgb("#793653")
 
-// Small pink label that can be reused throughout the report.
-#let pink-tag(body) = box(
-  fill: rgb("#FADDEB"),
-  radius: 20pt,
-  inset: (x: 9pt, y: 4pt),
-)[
-  #text(size: 8pt, weight: "bold", fill: rose-dark)[#body]
-]
-
-// Reusable highlighted note / definition / observation.
-#let pink-note(body, title: "Note") = block(
-  width: 100%,
-  fill: blush-light,
-  stroke: (paint: rose-border, thickness: 0.8pt),
-  radius: 6pt,
-  inset: 11pt,
-  breakable: true,
-)[
-  #text(fill: rose, weight: "bold", size: 9.5pt)[#title]
-  #v(5pt)
-  #body
-]
-
-// Pink table with a coloured header row.
-#let pink-table(columns, ..cells) = table(
-  columns: columns,
-  fill: (x, y) => if y == 0 { blush } else { white },
-  stroke: (paint: rose-border, thickness: 0.7pt),
-  inset: 8pt,
-  ..cells,
-)
-
-// --- Pretty little graph diagrams, based on the original Why3 report. ---
-// Each node is a pastel circle; graph-arrow draws an arrow between nodes.
-#let graph-node(label) = box(
-  width: 28pt,
-  height: 28pt,
+// Circular node for diagrams.
+#let node(n) = box(
+  width: 26pt,
+  height: 26pt,
   radius: 50%,
-  fill: blush,
-  stroke: (paint: rose-border, thickness: 1pt),
+  fill: pink,
+  stroke: 1pt + pink-border,
   inset: 0pt,
 )[
   #align(center + horizon)[
-    #text(size: 9pt, weight: "bold", fill: ink)[#label]
+    #text(size: 9pt, weight: "bold")[#n]
   ]
 ]
 
-// Use direction: "left", "right", "up", or "down".
-#let graph-arrow(direction: "right") = {
-  let symbol = if direction == "left" { "←" }
-    else if direction == "up" { "↑" }
-    else if direction == "down" { "↓" }
-    else { "→" }
-  text(size: 12pt, fill: rose-dark)[#symbol]
-}
+// Horizontal sequence of nodes.
+#let graph-row(..elements) = align(center)[
+  #grid(
+    columns: elements.pos().len(),
+    gutter: 7pt,
+    align: center + horizon,
+    ..elements.pos(),
+  )
+]
 
-// Arrange arbitrary nodes and arrows on one centred line.
-// Example: #graph-row(graph-node(0), graph-arrow(), graph-node(1))
-#let graph-row(..elements) = {
-  let cells = elements.pos()
+// Highlighted note.
+#let pink-note(body, title: "Note") = block(
+  width: 100%,
+  fill: pink-light,
+  stroke: 0.8pt + pink-border,
+  inset: 10pt,
+  radius: 4pt,
+  breakable: true,
+)[
+  #strong[#title.]
+  #body
+]
+
+// Table with a pastel pink header.
+#let pink-table(columns, ..cells) = table(
+  columns: columns,
+  inset: 6pt,
+  stroke: 0.6pt + pink-border,
+  fill: (x, y) => if y == 0 { pink } else { white },
+  ..cells,
+)
+
+// Line chart for non-negative numerical values.
+#let pink-chart(values) = {
+  let w = 300pt
+  let h = 105pt
+  let highest = calc.max(1, ..values)
+  let step = w / calc.max(1, values.len() - 1)
+
   align(center)[
-    #grid(
-      columns: cells.len(),
-      gutter: 10pt,
-      align: center + horizon,
-      ..cells,
-    )
+    #box(width: 350pt, height: 145pt)[
+      #place(top + left, dx: 30pt, dy: 8pt,
+        rect(
+          width: w,
+          height: h,
+          fill: pink-light,
+          stroke: none,
+        )
+      )
+
+      #for i in range(6) {
+        let y = h - i * h / 5
+
+        place(
+          top + left,
+          dx: 30pt,
+          dy: y + 8pt,
+          line(length: w, stroke: 0.5pt + pink-border),
+        )
+
+        place(
+          top + left,
+          dx: 2pt,
+          dy: y + 4pt,
+          text(size: 7pt)[#calc.round(i * highest / 5)],
+        )
+      }
+
+      #for i in range(values.len() - 1) {
+        let y1 = h - values.at(i) / highest * h
+        let y2 = h - values.at(i + 1) / highest * h
+
+        place(
+          top + left,
+          dx: 30pt + i * step,
+          dy: 8pt + y1,
+          line(
+            end: (step, y2 - y1),
+            stroke: 1.5pt + pink-accent,
+          ),
+        )
+      }
+
+      #for (i, value) in values.enumerate() {
+        let x = 30pt + i * step
+        let y = 8pt + h - value / highest * h
+
+        place(
+          top + left,
+          dx: x - 2.5pt,
+          dy: y - 2.5pt,
+          circle(radius: 2.5pt, fill: pink-accent),
+        )
+
+        place(
+          top + left,
+          dx: x - 2pt,
+          dy: h + 15pt,
+          text(size: 7pt)[#i],
+        )
+      }
+    ]
   ]
 }
 
-// A second node style for step-by-step proofs / termination variants.
-#let variant-node(dst, value) = stack(
-  dir: ttb,
-  spacing: 3pt,
-  circle(
-    radius: 19pt,
-    fill: blush,
-    stroke: (paint: rose-border, thickness: 1pt),
-  )[
-    #align(center + horizon)[
-      #text(size: 9pt, weight: "bold", fill: ink)[#value]
-    ]
-  ],
-  align(center)[#text(size: 7pt, fill: muted)[dst = #dst]],
-)
+// Horizontal bar chart.
+#let pink-bars(labels, values) = {
+  let highest = calc.max(1, ..values)
 
-// Main wrapper. Used with: #show: blush-report.with(...)
+  grid(
+    columns: (40pt, 1fr, 30pt),
+    row-gutter: 6pt,
+    column-gutter: 8pt,
+    align: horizon,
+    ..labels.enumerate().map(((i, label)) => (
+      text(size: 8pt)[#label],
+
+      box(width: 100%, height: 12pt)[
+        #rect(
+          width: values.at(i) / highest * 100%,
+          height: 12pt,
+          fill: pink,
+          stroke: 0.8pt + pink-border,
+          radius: 2pt,
+        )
+      ],
+
+      text(size: 8pt)[#values.at(i)],
+    )).flatten(),
+  )
+}
+
+// Main academic report layout.
 #let blush-report(
   body,
-  title: "Untitled report",
+  title: "Untitled Report",
   subtitle: none,
   author: "Your Name",
   institution: "Your University",
@@ -108,47 +163,81 @@
   language: "en",
 ) = {
   set document(title: title, author: author)
+
   set page(
     paper: "a4",
-    margin: (top: 2.4cm, bottom: 2.2cm, left: 2.5cm, right: 2.5cm),
-    footer: context align(center)[
-      #text(size: 8pt, fill: rose)[— #counter(page).display() —]
-    ],
+    margin: (
+      top: 2.3cm,
+      bottom: 2.1cm,
+      left: 2.5cm,
+      right: 2.5cm,
+    ),
+    numbering: "1",
   )
-  set text(font: "New Computer Modern", size: 10pt, fill: ink, lang: language)
-  set par(justify: true, leading: 0.56em)
-  set heading(numbering: "1.")
-  show heading.where(level: 1): set text(size: 14pt, weight: "bold", fill: rose)
-  show heading.where(level: 2): set text(size: 11.5pt, weight: "bold", fill: rose-dark)
-  show heading.where(level: 1): set block(above: 20pt, below: 8pt)
-  show heading.where(level: 2): set block(above: 12pt, below: 6pt)
-  show raw: set text(size: 8.4pt)
+
+  set text(
+    font: "New Computer Modern",
+    size: 10pt,
+    lang: language,
+  )
+
+  set par(justify: true, leading: 0.54em)
+  set heading(numbering: none)
+
+  show heading.where(level: 1): set text(
+    size: 12.4pt,
+    weight: "bold",
+  )
+
+  show heading.where(level: 2): set text(
+    size: 11pt,
+    weight: "bold",
+  )
+
+  show raw: set text(size: 8.2pt)
+
   show raw.where(block: true): it => block(
     width: 100%,
-    fill: blush,
-    stroke: (paint: rose-border, thickness: 0.8pt),
+    fill: pink,
+    stroke: pink-border,
     inset: 10pt,
-    radius: 6pt,
+    radius: 4pt,
     breakable: true,
   )[#it]
 
   [
-    // Simple, centred title header, based on the original Why3 report.
-    // Keep the pink styling for code, headings, notes and tables — not the title.
     #align(center)[
-      #text(size: 17pt, weight: "bold", fill: ink)[#title]
+      #text(size: 17pt, weight: "bold")[#title]
       #if subtitle != none {
         v(0.25em)
-        text(size: 9.5pt, fill: muted)[#subtitle]
+        text(size: 9.5pt)[#subtitle]
       }
       #v(0.25em)
-      #text(size: 10pt)[#course · #institution]
+      #course · #institution
       #v(0.15em)
       #text(size: 9.4pt)[#date]
       #v(0.15em)
       #text(size: 9pt)[#author]
     ]
+
     #v(0.6em)
     #body
   ]
+
+  // Catppuccin Latte syntax highlighting.
+  set raw(theme: "themes/catppuccin-latte.tmTheme")
+
+  show raw: set text(
+    size: 8.2pt,
+    fill: rgb("#4C4F69"),
+  )
+
+  show raw.where(block: true): it => block(
+    width: 100%,
+    fill: pink,
+    stroke: pink-border,
+    inset: 10pt,
+    radius: 4pt,
+    breakable: true,
+  )[#it]
 }

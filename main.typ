@@ -1,75 +1,288 @@
-#import "lib.typ": blush-report, pink-note, pink-table, graph-row, graph-node, graph-arrow, variant-node
+
+#import "lib.typ": *
 
 #show: blush-report.with(
-  title: "Verified Union-Find in Why3",
-  subtitle: "Academic report but make it pink",
+  title: "Exploring the Fibonacci Sequence",
   author: "Beatriz Morais Laranjinha",
-  institution: "Your University",
-  course: "Your Course",
-  date: "November 2026",
+  institution: "Academic Report",
+  course: "Computer Science",
+  date: "December 2026",
 )
 
-// Labelled, centred graph row
-#let labelled(label, ..nodes) = align(center)[
-  #text(size: 8pt, weight: "bold")[#label]
-  #v(4pt)
-  #graph-row(..nodes)
-  #v(10pt)
+// Disclaimer
+
+#pink-note(title: "Disclaimer")[
+  This document is intended solely to showcase the report
+  template and its layout. The Fibonacci-related content
+  is a small illustrative example and should not be used
+  as an academic reference.
 ]
 
 = Introduction
+<introduction>
 
-An academic layout in a pink palette: technical work that stays clear and readable, with a little more fun.
+The Fibonacci sequence provides a simple example of
+mathematical recurrence, recursive structures and
+computational complexity.
 
-#pink-note(title: "Design")[
-  Pink is used for structure and highlights; body text stays easy to read.
+This report explores its mathematical definition
+and compares two functional programming approaches.
+
+= Mathematical Definition
+<mathematical-definition>
+
+The sequence is defined by the following recurrence:
+
+$ F_n = cases(
+  0 & "if" n = 0,
+  1 & "if" n = 1,
+  F_(n-1) + F_(n-2) & "if" n >= 2,
+) $
+
+Each term is obtained by adding the two preceding terms.
+
+#align(center)[
+  #graph-row(
+    node(0), [→],
+    node(1), [→],
+    node(1), [→],
+    node(2), [→],
+    node(3), [→],
+    node(5), [→],
+    node(8),
+  )
+
+  #v(4pt)
+  #text(size: 7.5pt)[
+    The first seven Fibonacci numbers.
+  ]
 ]
 
-= Methodology
+= Recursive Implementation
+<recursive-implementation>
 
-== Invariants
+The recursive implementation directly follows the
+mathematical definition of the sequence.
 
-Type invariants describe properties that hold for every valid state:
-
-```why3
-invariant { length link = size /\ length rank = size }
-invariant { forall x:int. 0 <= x < size -> 0 <= link[x] < size }
+```ocaml
+let rec fibonacci n =
+  match n with
+  | 0 -> 0
+  | 1 -> 1
+  | _ -> fibonacci (n - 1) + fibonacci (n - 2)
 ```
 
-== Termination
+#strong[Base case.] When `n` is zero or one, the
+function returns the corresponding value without
+making additional recursive calls.
 
-A decreasing variant proves termination:
+#strong[Recursive step.] Otherwise, the problem is
+decomposed into two smaller subproblems.
 
-$ "variant" = "maxd" - "dst"(y) $
+// Compact recursive call tree.
 
-== Graph diagrams
+#align(center)[
+  #box(width: 220pt, height: 110pt)[
 
-Graphs are built directly in Typst, with no images or extra packages.
+    // Node positions: (x, y, label).
+    #let nodes = (
+      (110pt, 13pt, [F(4)]),
 
-#labelled("Before path compression",
-  graph-node(0), graph-arrow(), graph-node(2), graph-arrow(), graph-node(4))
+      (66pt, 53pt, [F(3)]),
+      (154pt, 53pt, [F(2)]),
 
-#labelled("After path compression",
-  graph-node(0), graph-arrow(), graph-node(4), graph-arrow(direction: "left"), graph-node(2))
+      (44pt, 93pt, [F(2)]),
+      (88pt, 93pt, [F(1)]),
+      (132pt, 93pt, [F(1)]),
+      (176pt, 93pt, [F(0)]),
+    )
 
-#labelled([Variant decreasing (`maxd = 5`)],
-  variant-node(1, 4), graph-arrow(), variant-node(3, 2), graph-arrow(), variant-node(5, 0))
+    // Parent-child connections.
+    #let edges = (
+      (0, 1),
+      (0, 2),
+      (1, 3),
+      (1, 4),
+      (2, 5),
+      (2, 6),
+    )
 
+    // Draw connections behind the nodes.
+    #for (parent, child) in edges {
+      let p = nodes.at(parent)
+      let c = nodes.at(child)
+
+      place(
+        top + left,
+        dx: p.at(0),
+        dy: p.at(1),
+        line(
+          end: (
+            c.at(0) - p.at(0),
+            c.at(1) - p.at(1),
+          ),
+          stroke: 0.7pt + rgb("#745E6A"),
+        ),
+      )
+    }
+
+    // Draw the circular nodes.
+    #for (x, y, label) in nodes {
+      place(
+        top + left,
+        dx: x - 13pt,
+        dy: y - 13pt,
+        node(label),
+      )
+    }
+  ]
+
+  #v(3pt)
+  #text(size: 7.5pt)[
+    First three levels of the recursive call tree.
+  ]
+]
+
+#strong[Repeated computation.] Some subproblems
+appear multiple times in the recursion tree,
+resulting in exponential time complexity.
 
 #pagebreak()
 
+= Tail-Recursive Implementation
+<tail-recursive-implementation>
 
+An alternative functional approach uses accumulators
+to maintain the two most recent Fibonacci numbers.
 
-= Results
+```ocaml
+let fibonacci n =
+  let rec aux i a b =
+    if i = 0 then a
+    else aux (i - 1) b (a + b)
+  in
+  aux n 0 1
+```
 
-#pink-table(
-  (1.1fr, 2fr),
-  [*Element*], [*Style*],
-  [Headings], [Rose pink, clear hierarchy],
-  [Code blocks], [Blush background, pastel border],
-  [Notes and tables], [Coordinated pink accents],
+#strong[Invariant.] After $k$ recursive steps,
+the accumulators satisfy $a = F_k$ and
+$b = F_(k+1)$.
+
+#strong[Termination.] The remaining number of
+steps decreases by one with every recursive call.
+
+Since the recursive call is in tail position,
+the implementation can reuse the same stack frame.
+
+// Accumulator evolution diagram.
+
+#let accumulator(a, b, k) = stack(
+  dir: ttb,
+  spacing: 4pt,
+
+  box(
+    width: 38pt,
+    height: 28pt,
+    radius: 5pt,
+    fill: pink,
+    stroke: 0.8pt + pink-border,
+  )[
+    #align(center + horizon)[
+      #text(size: 9pt, weight: "bold")[
+        (#a, #b)
+      ]
+    ]
+  ],
+
+  align(center)[
+    #text(size: 7pt)[$k = #k$]
+  ],
 )
 
-= Conclusion
+#align(center)[
+  #grid(
+    columns: (auto, auto, auto, auto, auto, auto, auto),
+    gutter: 9pt,
+    align: center + horizon,
 
-A reusable template for university reports, assignments, and project documentation. 🎀
+    accumulator(0, 1, 0),
+    [→],
+    accumulator(1, 1, 1),
+    [→],
+    accumulator(1, 2, 2),
+    [→],
+    accumulator(2, 3, 3),
+  )
+
+  #v(4pt)
+  #text(size: 7.5pt)[
+    Evolution of the accumulators $(a, b)$.
+  ]
+]
+
+= Growth of the Sequence
+<growth>
+
+Although the tail-recursive implementation requires
+a linear number of steps, the sequence itself
+grows exponentially.
+
+#align(center)[
+  #pink-chart(
+    (0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55)
+  )
+
+  #text(size: 7.5pt)[
+    Growth of the Fibonacci sequence for $0 <= n <= 10$.
+  ]
+]
+
+= Complexity Analysis
+<complexity>
+
+The following table compares the computational
+costs under the unit-cost arithmetic model.
+
+#pink-table(
+  (1.4fr, 1fr, 1fr),
+
+  [*Algorithm*], [*Time*], [*Space*],
+
+  [Recursive],
+  [$O(phi^n)$],
+  [$O(n)$],
+
+  [Tail-recursive],
+  [$O(n)$],
+  [$O(1)$],
+
+  [Memoisation],
+  [$O(n)$],
+  [$O(n)$],
+)
+
+#v(6pt)
+
+The number of calls performed by the naïve recursive
+implementation increases rapidly with the input size.
+
+#pink-bars(
+  ([n = 4], [n = 6], [n = 8], [n = 10]),
+  (9, 25, 67, 177),
+)
+
+#align(center)[
+  #text(size: 7.5pt)[
+    Number of calls in the naïve recursive implementation.
+  ]
+]
+
+= Conclusion
+<conclusion>
+
+The Fibonacci sequence illustrates how different
+implementations of the same mathematical recurrence
+can have significantly different computational costs.
+
+Tail recursion avoids redundant computations while
+preserving a functional programming approach.
