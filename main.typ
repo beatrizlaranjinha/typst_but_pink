@@ -262,8 +262,11 @@ costs under the unit-cost arithmetic model.
 
 #v(6pt)
 
+#pagebreak()
 The number of calls performed by the naïve recursive
 implementation increases rapidly with the input size.
+
+
 
 #pink-bars(
   ([n = 4], [n = 6], [n = 8], [n = 10]),
