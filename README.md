@@ -24,13 +24,14 @@ Make sure you have [Typst installed](https://github.com/typst/typst#installation
 brew install typst
 ```
 
-Clone the project and compile the example report:
+♡ Installation
 
-```bash
-git clone https://github.com/beatrizlaranjinha/typst-but-pink-.git
-cd typst-but-pink-
-typst compile main.typ
-```
+Create a new report using the Typst CLI:
+
+​```bash
+typst init @preview/princess-report:0.1.0
+​```
+
 
 ♡ License
 
