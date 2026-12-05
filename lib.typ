@@ -152,7 +152,7 @@
 }
 
 // Main academic report layout.
-#let blush-report(
+#let princess-report(
   body,
   title: "Untitled Report",
   subtitle: none,

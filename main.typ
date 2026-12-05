@@ -1,7 +1,7 @@
 
 #import "lib.typ": *
 
-#show: blush-report.with(
+#show: princess-report.with(
   title: "Exploring the Fibonacci Sequence",
   author: "Beatriz Morais Laranjinha",
   institution: "Academic Report",
