@@ -10,7 +10,7 @@ typst but pink ౨ৎ
 
 ♡ Preview
 
-![Preview of the pink Typst report](image.png)
+![Preview of the pink Typst report](l2.png)
 
 
 
